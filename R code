@@ -1,0 +1,67 @@
+Sim2Group<-function(ng,n1,n2,var0,pde){
+  
+  nDE=ng*pde;ns=sum(n1,n2)
+  
+  Dat1<-matrix(NA,nr=ng,nc=ns)
+  
+  Dat1[1:nDE,1:n1]<-2
+  Dat1[1:nDE,((n1+1):(n1+n2))]<-2+0.2
+  
+  Dat1[is.na(Dat1)]<-0
+  
+  Dat2Clus<-Dat1+matrix(rnorm(ng*ns,0,var0),ng,ns)
+  
+  return(list(outmat=Dat2Clus,DEtrue=c(rep(1,nDE),rep(0,(ng-nDE)))))
+}
+
+DataOut2group<-function(Dat,out,SOutRate,n1,de.true,pde){
+  data00=Dat
+  DEg<-round(nrow(Dat)*pde)
+  GenePout<-round(nrow(Dat)*out)
+  if(DEg<GenePout){
+    DEout<-round(DEg/2)
+    if(out== 0.05){
+      DEout<-round(DEg/2)}
+    if (out== 0.10){
+      DEout<-round(DEg/1.5)}
+    if (out== 0.20){
+      DEout<-round(DEg/1.2)}
+    if(out>= 0.5&out<= 1){
+      DEout<-round(DEg/0.5)}}
+  else{DEout<-round(GenePout/2)}
+  EEout<-GenePout-DEout
+  OutIndex=c(sample(1:DEg)[1:DEout],sample((DEg+1):nrow(Dat))[1:EEout])
+  DEoutIdx<-intersect(OutIndex,which(de.true==1))
+  EEoutIdx<-intersect(OutIndex,which(de.true==0))
+  for (jj in 1:length(DEoutIdx))
+  {
+    MeanDiff<-mean(Dat[DEoutIdx[jj],1:n1])-mean(Dat[DEoutIdx[jj],-(1:n1)])
+    if (MeanDiff<=0){
+      OutCol0=sample(1:n1)[1:round(dim(Dat)[2]*SOutRate)]
+    }
+    if (MeanDiff>0){
+      OutCol0=sample((n1+1):dim(Dat)[2])[1:round(dim(Dat)[2]*SOutRate)]
+    }
+    OutCol.ran<-sample(1:length(OutCol0))[1]
+    OutCol=OutCol0[1:OutCol.ran]
+    OUT<-runif(length(OutCol), min = 50+2*max(abs(Dat[DEoutIdx[jj],])), max =100+2*max(abs(Dat[DEoutIdx[jj],])))
+    data00[DEoutIdx[jj],OutCol]<-OUT
+  }
+  for (jj in 1:length(EEoutIdx))
+  {
+    MeanDiff<-mean(Dat[EEoutIdx[jj],1:n1])-mean(Dat[EEoutIdx[jj],-(1:n1)])
+    if (MeanDiff<=0){
+      OutCol0=sample(1:n1)[1:round(dim(Dat)[2]*SOutRate)]
+    }
+    if (MeanDiff>0){
+      OutCol0=sample((n1+1):dim(Dat)[2])[1:round(dim(Dat)[2]*SOutRate)]
+    }
+    OutCol.ran<-sample(1:length(OutCol0))[1]
+    OutCol=OutCol0[1:OutCol.ran]
+    OUT<-runif(length(OutCol), min = 50+2*max(abs(Dat[EEoutIdx[jj],])),
+               max =100+2*max(abs(Dat[EEoutIdx[jj],])))
+    data00[EEoutIdx[jj],OutCol]<-OUT
+    
+  }
+  return(list(data00=data00,OutIndex=OutIndex))
+}
